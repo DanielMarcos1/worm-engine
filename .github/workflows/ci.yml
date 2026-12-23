@@ -30,3 +30,16 @@ jobs:
       - run: cargo check --locked --features gpu-prototype
       - run: cargo clippy --locked --all-targets --features gpu-prototype -- -D warnings
       - run: cargo test --locked --features gpu-prototype --lib workgroup_count_rounds_up_without_integer_overflow
+  wasm-playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: rustup component add rustfmt clippy
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fmt --manifest-path playground/wasm/Cargo.toml --check
+      - run: cargo clippy --locked --manifest-path playground/wasm/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path playground/wasm/Cargo.toml
+      - run: bash playground/build.sh
+      - run: node --check playground/web/live.js
+      - run: node playground/test-wasm.cjs

@@ -1,0 +1,17 @@
+[package]
+name = "worm-playground"
+version = "0.28.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+worm-engine = { path = "../.." }
+
+[profile.release]
+lto = true
+opt-level = "s"
+strip = true
+codegen-units = 1

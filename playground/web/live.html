@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Live sphere and plane physics in Rust, compiled to WebAssembly.">
+<title>Worm Engine · Live Physics Playground</title>
+<link rel="icon" href="worm.svg" type="image/svg+xml">
+<link rel="stylesheet" href="live.css">
+<script src="live.js" defer></script>
+</head>
+<body>
+<header class="Shell top"><a href="./" class="brand"><img src="worm.svg" alt="" width="30" height="30"> WORM<span>ENGINE</span></a><div class="tag">LAB / 0.28.0</div><a href="./">Project overview</a></header>
+<main class="Shell">
+<section class="intro"><div><p class="eyebrow">INTERACTIVE EXPERIMENT / 001</p><h1>Play with <em>physics.</em></h1><p>Real-time, continuous collision detection in Rust. Your browser runs the engine itself, not a prerecorded simulation.</p></div><div class="runtime"><span id="runtime">Initializing WebAssembly…</span><small>60 fixed ticks/s · XYZ · CPU</small></div></section>
+<div class="workspace">
+<section class="scenePanel" aria-label="Simulation">
+<div class="toolbar"><div><span class="eyebrow">SCENE</span><select id="scene" aria-label="Scene"><option value="0">Gravity arena</option><option value="1">600 m/s CCD test</option><option value="2">Obstacle course</option></select></div><div class="actions"><button id="play" class="primary" disabled>Play</button><button id="step" disabled>Step</button><button id="reset" disabled>Reset</button></div></div>
+<div class="canvasFrame"><canvas id="world" aria-label="Front view of the three-dimensional sphere simulation; tap or click to launch a sphere"></canvas><div class="canvasBadge">FRONT · XY <span>DEPTH: Z</span></div></div>
+<p class="hint" id="hint" role="status">Loading the native solver…</p>
+<div class="metrics"><div><span>TICK</span><strong id="tick">0</strong></div><div><span>ELAPSED</span><strong id="elapsed">0.00 s</strong></div><div><span>SPHERES</span><strong id="bodies">0</strong></div><div><span>IMPACTS</span><strong id="impacts">0</strong></div><div><span>KINETIC ENERGY</span><strong id="energy">0 J</strong></div><div><span>LAST IMPACT</span><strong id="impactTime">—</strong></div></div>
+</section>
+<aside class="controlPanel" aria-label="Simulation controls">
+<h2>World settings</h2>
+<label for="gravity">Gravity <output id="gravityOut">9.81 m/s²</output></label><input id="gravity" type="range" min="-20" max="30" step=".01" value="9.81" disabled>
+<label for="bounce">Restitution <output id="bounceOut">0.80</output></label><input id="bounce" type="range" min="0" max="1" step=".01" value=".8" disabled>
+<label for="rate">Playback <output id="rateOut">1×</output></label><input id="rate" type="range" min=".25" max="2" step=".25" value="1" disabled>
+<div class="divider"></div><h2>Launch a sphere</h2><p class="muted">Tap the arena or use the launch button. Set the Z depth to explore true 3D collisions.</p>
+<label for="speed">Speed <output id="speedOut">8 m/s</output></label><input id="speed" type="range" min="0" max="600" step="1" value="8" disabled>
+<label for="angle">Angle <output id="angleOut">0°</output></label><input id="angle" type="range" min="-180" max="180" step="5" value="0" disabled>
+<label for="radius">Radius <output id="radiusOut">0.50 m</output></label><input id="radius" type="range" min=".2" max="1" step=".05" value=".5" disabled>
+<label for="depth">Depth (Z) <output id="depthOut">0.00 m</output></label><input id="depth" type="range" min="-2" max="2" step=".1" value="0" disabled>
+<button id="launch" class="primary full" disabled>Launch from left</button>
+<div class="divider"></div><h2>Top view · XZ</h2><canvas id="topView" aria-label="Top view showing Z depth"></canvas><p class="muted small">Depth color: turquoise (far) · lime (near). Grey spheres are static.</p>
+</aside></div>
+<section class="explain"><div><p class="eyebrow">ENGINE / WHAT IS LIVE</p><h2>Every tick is Rust.</h2><p>JavaScript handles the controls, rendering and animation clock. Rust owns body state, gravity, collision detection, impulses and the metrics. All coordinates use metres, and each fixed tick spans 1/60 second.</p></div><div><p class="eyebrow">TRY THIS / CCD</p><h2>600 m/s in one step</h2><p>Select the CCD test and press Step. The dynamic sphere travels toward a static sphere; continuous detection catches the contact at 6.67 ms and places it near −7 m after rebounding. This is a bounded translational 3D preview: no rotation, meshes, joints or GPU runtime.</p></div></section>
+</main><footer class="Shell footer">WORM ENGINE / Daniel Santos <a href="https://github.com/DanielMarcos1/worm-engine/tree/review/worm-engine-v0.27.2">Validated core source · v0.27.2</a></footer>
+</body></html>

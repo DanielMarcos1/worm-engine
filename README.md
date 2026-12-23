@@ -1,6 +1,8 @@
 # Worm Engine
 
-Current development preview: **0.27.2**.
+Current development preview: **0.28.0**.
+
+[Live WebAssembly playground](https://worm-engine.daniel04pessoal.chatgpt.site/live.html) · [Build and test locally](playground/README.md). The new browser adapter runs the same Rust CPU solver, with interactive scenes, controls and fixed-tick stepping.
 
 Worm is an experimental 3D physics engine in Rust. The current
 preview focuses on **headless, translation-only sphere simulation**:
