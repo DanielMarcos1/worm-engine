@@ -23,21 +23,21 @@ impl GpuContext {
             .ok()?;
 
         let (device, queue) = adapter
-            .request_device(
-                &wgpu::DeviceDescriptor {
-                    label: Some("Worm Engine Compute Device"),
-                    required_features: wgpu::Features::empty(),
-                    required_limits: wgpu::Limits::downlevel_defaults(),
-                    memory_hints: wgpu::MemoryHints::Performance,
-                    ..Default::default()
-                },
-            )
+            .request_device(&wgpu::DeviceDescriptor {
+                label: Some("Worm Engine Compute Device"),
+                required_features: wgpu::Features::empty(),
+                required_limits: wgpu::Limits::downlevel_defaults(),
+                memory_hints: wgpu::MemoryHints::Performance,
+                ..Default::default()
+            })
             .await
             .ok()?;
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Compute Shader"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("../../shaders/compute.wgsl"))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!(
+                "../../shaders/compute.wgsl"
+            ))),
         });
 
         let compute_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -104,7 +104,7 @@ impl GpuContext {
             // Dispatch enough workgroups to cover all items (divided by 3 because we process Vector3d).
             // Workgroup size in shader is 64.
             let items = (input_data.len() / 3) as u32;
-            let workgroups = (items + 63) / 64;
+            let workgroups = workgroup_count(items);
             cpass.dispatch_workgroups(workgroups, 1, 1);
         }
 
@@ -118,7 +118,7 @@ impl GpuContext {
         );
 
         // Submit the commands to the queue
-        let submission_index = self.queue.submit(Some(encoder.finish()));
+        let _submission_index = self.queue.submit(Some(encoder.finish()));
 
         // Map the staging buffer so we can read it on CPU
         let buffer_slice = staging_buffer.slice(..);
@@ -126,10 +126,12 @@ impl GpuContext {
         buffer_slice.map_async(wgpu::MapMode::Read, move |v| sender.send(v).unwrap());
 
         // Wait for mapping to finish
-        self.device.poll(wgpu::PollType::Wait {
-            submission_index: None,
-            timeout: Some(Duration::from_secs(5)),
-        }).unwrap();
+        self.device
+            .poll(wgpu::PollType::Wait {
+                submission_index: None,
+                timeout: Some(Duration::from_secs(5)),
+            })
+            .unwrap();
 
         if let Ok(Ok(())) = receiver.await {
             let data = buffer_slice.get_mapped_range();
@@ -139,6 +141,23 @@ impl GpuContext {
             result
         } else {
             panic!("Failed to read from staging buffer!")
+        }
+    }
+}
+
+// Pure dispatch arithmetic can be tested without a GPU adapter.
+fn workgroup_count(items: u32) -> u32 {
+    items.div_ceil(64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::workgroup_count;
+
+    #[test]
+    fn workgroup_count_rounds_up_without_integer_overflow() {
+        for (items, expected) in [(0, 0), (1, 1), (64, 1), (65, 2), (u32::MAX, 67_108_864)] {
+            assert_eq!(workgroup_count(items), expected);
         }
     }
 }

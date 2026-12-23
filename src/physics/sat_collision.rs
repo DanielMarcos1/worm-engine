@@ -1,5 +1,3 @@
-use core::f32;
-
 use crate::geometry::polygon::Polygon;
 use crate::geometry::vector::Vector3d;
 
@@ -58,13 +56,10 @@ pub fn are_polygons_colliding(poly1: &Polygon, poly2: &Polygon) -> Option<Vector
         let (min1, max1) = project_onto_axis(&poly1.vertices, &axis);
         let (min2, max2) = project_onto_axis(&poly2.vertices, &axis);
 
-        if let Some(overlap) = intervals_overlap(min1, max1, min2, max2) {
-            if overlap < min_overlap {
-                min_overlap = overlap;
-                mtv_axis = Some(axis);
-            }
-        } else {
-            return None;
+        let overlap = intervals_overlap(min1, max1, min2, max2)?;
+        if overlap < min_overlap {
+            min_overlap = overlap;
+            mtv_axis = Some(axis);
         }
     }
 

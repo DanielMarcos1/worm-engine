@@ -1,0 +1,32 @@
+name: Rust checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  cpu:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --all-targets
+      - run: cargo test --locked --release --all-targets
+      - run: cargo test --locked --doc
+      - run: cargo run --locked
+      - run: cargo run --locked --example falling_ball
+      - run: cargo run --locked --example replay
+      - run: cargo run --locked --release --example sparse
+  gpu-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: rustup component add clippy
+      - run: cargo check --locked --features gpu-prototype
+      - run: cargo clippy --locked --all-targets --features gpu-prototype -- -D warnings
+      - run: cargo test --locked --features gpu-prototype --lib workgroup_count_rounds_up_without_integer_overflow

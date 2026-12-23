@@ -1,5 +1,6 @@
-use bytemuck::{Pod, Zeroable};
 use crate::physics::math::DeterministicMath;
+use bytemuck::{Pod, Zeroable};
+use wide::f32x4;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -25,7 +26,7 @@ impl Vector3d {
 
     // Internal helper to get SIMD representation (padding with 0.0)
     #[inline(always)]
-    fn to_simd(&self) -> f32x4 {
+    fn to_simd(self) -> f32x4 {
         f32x4::new([self.x, self.y, self.z, 0.0])
     }
 

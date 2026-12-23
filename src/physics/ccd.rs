@@ -1,9 +1,7 @@
 use crate::geometry::vector::Vector3d;
-use crate::physics::math::DeterministicMath;
 
-/// Computes the Time of Impact (TOI) between two moving spheres.
-/// Returns `Some(t)` where `0.0 <= t <= 1.0` representing the fraction of the timestep
-/// at which the collision occurs. If no collision occurs within the timestep, returns `None`.
+/// Fraction of a timestep until two translating spheres touch.
+/// Already touching or overlapping returns zero; invalid input returns `None`.
 pub fn calculate_toi_sphere_sphere(
     p1: Vector3d,
     v1: Vector3d,
@@ -13,39 +11,65 @@ pub fn calculate_toi_sphere_sphere(
     r2: f32,
     dt: f32,
 ) -> Option<f32> {
-    // Relative velocity
-    let dv = v1.subtract(&v2).scale(dt);
-    // Relative position
-    let dp = p1.subtract(&p2);
+    toi_f64(p1, v1, r1, p2, v2, r2, f64::from(dt)).map(|t| t as f32)
+}
 
-    let r_sum = r1 + r2;
-
-    let a = dv.length_squared();
-    let b = 2.0 * dp.dot(&dv);
-    let c = dp.length_squared() - r_sum * r_sum;
-
-    // Check if already intersecting
+// Keep the internal event time in f64; the legacy public query returns f32.
+pub(super) fn toi_f64(
+    p1: Vector3d,
+    v1: Vector3d,
+    r1: f32,
+    p2: Vector3d,
+    v2: Vector3d,
+    r2: f32,
+    dt: f64,
+) -> Option<f64> {
+    let xyz = |v: Vector3d| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
+    let (p1, p2, v1, v2) = (xyz(p1), xyz(p2), xyz(v1), xyz(v2));
+    if [r1, r2].iter().any(|r| !r.is_finite() || *r <= 0.0)
+        || !dt.is_finite()
+        || dt < 0.0
+        || [p1, p2, v1, v2].iter().flatten().any(|x| !x.is_finite())
+    {
+        return None;
+    }
+    let r = f64::from(r1) + f64::from(r2);
+    let mut separation = [0.; 3];
+    let mut sweep = [0.; 3];
+    let mut a = 0.0;
+    let mut b = 0.0;
+    let mut c = -r * r;
+    for i in 0..3 {
+        let dp = p1[i] - p2[i];
+        let dv = (v1[i] - v2[i]) * dt;
+        separation[i] = dp;
+        sweep[i] = dv;
+        a += dv * dv;
+        b += dp * dv;
+        c += dp * dp;
+    }
     if c <= 0.0 {
         return Some(0.0);
     }
-
-    // If bodies are moving apart or stationary, no collision
     if a == 0.0 || b >= 0.0 {
         return None;
     }
-
-    let discriminant = b * b - 4.0 * a * c;
-
-    if discriminant < 0.0 {
-        return None; // No real roots, no collision
+    // Equivalent to b² − a·c. Taking the cross product avoids
+    // subtracting two large squared longitudinal distances on long sweeps.
+    let perpendicular_squared: f64 = (0..3)
+        .map(|i| {
+            let j = (i + 1) % 3;
+            let k = (i + 2) % 3;
+            let component = separation[j] * sweep[k] - separation[k] * sweep[j];
+            component * component
+        })
+        .sum();
+    let d = a * (r * r) - perpendicular_squared;
+    if d < 0.0 {
+        return None;
     }
-
-    // We want the smallest positive root
-    let t = (-b - discriminant.d_sqrt()) / (2.0 * a);
-
-    if t >= 0.0 && t <= 1.0 {
-        Some(t)
-    } else {
-        None
-    }
+    // Algebraically equivalent to (-b - sqrt(d)) / a, without subtracting
+    // nearly equal numbers near contact.
+    let t = c / (-b + d.sqrt());
+    (0.0..=1.0).contains(&t).then_some(t)
 }

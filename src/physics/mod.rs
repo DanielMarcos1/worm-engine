@@ -1,9 +1,16 @@
 pub mod aabb_collision;
-pub mod sat_collision;
-pub mod rigid_body;
+pub mod ccd;
 pub mod components;
 pub mod constants;
-pub mod world;
-pub mod math;
-pub mod ccd;
+mod friction;
+#[cfg(feature = "gpu-prototype")]
 pub mod gpu;
+pub mod groups;
+pub mod math;
+pub mod plane;
+pub mod query;
+mod resting;
+pub mod rigid_body;
+pub mod sat_collision;
+mod sweep;
+pub mod world;
